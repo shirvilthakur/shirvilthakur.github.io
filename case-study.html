@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=20261202">
+  <link rel="stylesheet" href="styles.css?v=20261202c">
 </head>
 <body>
 
@@ -24,9 +24,14 @@
   </header>
 
   <main id="top">
-    <!-- Hero -->
+    <!-- Immersive Hero (Full-Bleed Image BG + Dark Overlay + Project Details) -->
     <section class="cs-hero">
-      <div class="container">
+      <div class="cs-hero__bg">
+        <img src="assets/screen-jzero.jpg" alt="Case Study Hero Visual" id="cs-hero-img">
+      </div>
+      <div class="cs-hero__overlay" aria-hidden="true"></div>
+
+      <div class="container cs-hero__inner">
         <a href="index.html#work" class="cs-back">← All works</a>
 
         <div class="cs-title-wrap">
@@ -58,11 +63,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Full-Bleed Hero Media -->
-    <div class="cs-hero-media">
-      <img src="assets/project-jzero.jpg" alt="Case Study Hero Visual" id="cs-hero-img">
-    </div>
 
     <!-- Editorial Narrative -->
     <div class="container">
@@ -199,6 +199,6 @@
 
   <div class="toast" id="toast">Copied!</div>
 
-  <script src="app.js?v=20261202b"></script>
+  <script src="app.js?v=20261202c"></script>
 </body>
 </html>

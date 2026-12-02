@@ -1600,7 +1600,7 @@ img { max-width: 100%; display: block; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   CASE STUDY PAGE (/work/orbit-inspired template)
+   CASE STUDY PAGE (Full-Bleed Hero + Overlay + Expansion Flight)
    ═══════════════════════════════════════════════════════════════ */
 .topbar--sticky {
   position: sticky;
@@ -1615,103 +1615,206 @@ img { max-width: 100%; display: block; }
   transform: translateY(-100%);
 }
 
+/* Expanding Card Flight Overlay (on index.html before navigation) */
+.flight-cover {
+  position: fixed;
+  z-index: 9999;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg-dark);
+  will-change: left, top, width, height, border-radius;
+}
+
+.flight-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.flight-cover__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 10, 14, 0.45) 0%, rgba(10, 10, 14, 0.78) 60%, rgba(10, 10, 14, 0.92) 100%);
+  opacity: 0;
+  transition: opacity 0.55s var(--ease-expo);
+}
+
+.flight-cover.is-expanding .flight-cover__scrim {
+  opacity: 1;
+}
+
+/* Case Study Immersive Hero Section (Image BG + Overlay + Details) */
 .cs-hero {
-  padding: clamp(32px, 5vw, 56px) 0 40px;
+  position: relative;
+  min-height: clamp(520px, 76vh, 740px);
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(84px, 10vw, 120px) 0 clamp(40px, 5vw, 64px);
+  margin-bottom: clamp(48px, 7vw, 88px);
+  overflow: hidden;
+  background: var(--bg-dark);
+  color: #ffffff;
+}
+
+.cs-hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.cs-hero__bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.06);
+  animation: cs-bg-settle 1.1s var(--ease-expo) forwards;
+}
+
+@keyframes cs-bg-settle {
+  from { transform: scale(1.08); }
+  to { transform: scale(1); }
+}
+
+.cs-hero__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 10, 14, 0.48) 0%,
+    rgba(10, 10, 14, 0.72) 52%,
+    rgba(10, 10, 14, 0.92) 100%
+  );
+  animation: cs-overlay-in 0.7s var(--ease-expo) both;
+}
+
+@keyframes cs-overlay-in {
+  from { opacity: 0.2; }
+  to { opacity: 1; }
+}
+
+.cs-hero__inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
 }
 
 .cs-back {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.84rem;
   font-weight: 500;
-  color: var(--ink-muted);
+  color: #ffffff;
   margin-bottom: 24px;
-  transition: color 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.25s ease, transform 0.25s ease;
+  animation: cs-rise 0.55s var(--ease-expo) 0.08s both;
 }
 
 .cs-back:hover {
-  color: var(--ink-primary);
+  background: rgba(255, 255, 255, 0.22);
   transform: translateX(-3px);
 }
 
 .cs-title-wrap {
   position: relative;
-  padding-bottom: 24px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid rgba(255, 59, 92, 0.55);
+  padding-bottom: 22px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 59, 92, 0.7);
+  animation: cs-rise 0.65s var(--ease-expo) 0.14s both;
 }
 
 .cs-title-wrap::before {
   content: '';
   position: absolute;
   left: 0;
-  top: -12px;
-  bottom: -12px;
+  top: -10px;
+  bottom: -10px;
   width: 1px;
-  background: rgba(255, 59, 92, 0.55);
+  background: rgba(255, 59, 92, 0.7);
   pointer-events: none;
 }
 
 .cs-title {
   font-family: var(--font-display);
-  font-size: clamp(3.2rem, 8.5vw, 7.6rem);
+  font-size: clamp(2.6rem, 7.5vw, 6.4rem);
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.04;
   letter-spacing: -0.045em;
-  color: var(--ink-primary);
-  padding-left: 6px;
+  color: #ffffff;
+  padding-left: 8px;
 }
 
 .cs-subtitle {
-  font-size: clamp(1.05rem, 1.8vw, 1.35rem);
-  color: var(--ink-muted);
+  font-size: clamp(1rem, 1.7vw, 1.28rem);
+  color: rgba(255, 255, 255, 0.82);
   max-width: 680px;
-  margin-bottom: 40px;
+  margin-bottom: 34px;
   line-height: 1.5;
+  animation: cs-rise 0.65s var(--ease-expo) 0.22s both;
 }
 
 .cs-meta-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 20px;
-  padding: 24px 0;
-  border-top: 1px solid var(--border-hairline);
+  gap: 18px 20px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  animation: cs-rise 0.65s var(--ease-expo) 0.3s both;
 }
 
 .cs-meta__label {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--ink-subtle);
-  margin-bottom: 6px;
+  color: rgba(255, 255, 255, 0.56);
+  margin-bottom: 5px;
 }
 
 .cs-meta__value {
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 500;
-  color: var(--ink-primary);
+  color: #ffffff;
+}
+
+@keyframes cs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (max-width: 860px) {
+  .cs-hero {
+    min-height: 460px;
+    padding: 72px 0 36px;
+  }
   .cs-meta-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-.cs-hero-media {
-  width: 100%;
-  height: clamp(320px, 54vw, 680px);
-  overflow: hidden;
-  background: var(--bg-dark);
-  margin-bottom: clamp(56px, 8vw, 100px);
-}
-
-.cs-hero-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+@media (max-width: 520px) {
+  .cs-hero {
+    min-height: 420px;
+    padding: 64px 0 32px;
+  }
+  .cs-meta-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
 }
 
 /* 2-Column Editorial Split (28% / 72%) */

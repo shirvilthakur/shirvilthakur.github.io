@@ -181,17 +181,17 @@
     toggleWorksBtn.textContent = showingAll ? 'Show selected (4)' : 'Show all 6 works';
   });
 
-  // ─── 4. CASE STUDY DATA & PAGE NAVIGATION ───
+  // ─── 4. CASE STUDY DATA & PAGE-FLIGHT EXPANSION TRANSITION ───
   const cases = {
     jzero: {
       title: 'JZero',
       subtitle: 'An engineering intelligence workspace turning live plant telemetry and 500-page manuals into fast diagnostics.',
-      client: 'TechCurve · Industrial Ops',
+      client: 'Tech Curve AI · Industrial Ops',
       role: 'Lead Product Designer',
       type: 'Industrial SaaS',
       year: '2025',
       duration: 'Ongoing · Live',
-      img: 'assets/project-jzero.jpg',
+      img: 'assets/screen-jzero.jpg',
       gal1: 'assets/project-jzero.jpg',
       gal2: 'assets/project-als.jpg',
       overview: 'JZero helps plant engineers investigate equipment anomalies in minutes rather than hours by uniting live historian streams with technical documentation.',
@@ -214,7 +214,7 @@
       type: 'No-Code Builder',
       year: '2024',
       duration: 'Completed · Shipped',
-      img: 'assets/project-magicwand.jpg',
+      img: 'assets/screen-magicwand.jpg',
       gal1: 'assets/project-magicwand.jpg',
       gal2: 'assets/project-vms.jpg',
       overview: 'MagicWand lets operations and product teams design responsive interfaces, model relational databases, and wire API automations without writing boilerplate code.',
@@ -237,7 +237,7 @@
       type: 'Mobile App',
       year: '2023',
       duration: '5 months',
-      img: 'assets/project-superstarr.jpg',
+      img: 'assets/screen-superstarr.jpg',
       gal1: 'assets/project-superstarr.jpg',
       gal2: 'assets/project-heartyhelper.jpg',
       overview: 'Superstarr combines solo singing, community duets, and live vocal challenges into a vibrant mobile social experience.',
@@ -260,7 +260,7 @@
       type: 'Enterprise B2B',
       year: '2024',
       duration: '10 months',
-      img: 'assets/project-vms.jpg',
+      img: 'assets/screen-vms.jpg',
       gal1: 'assets/project-vms.jpg',
       gal2: 'assets/project-als.jpg',
       overview: 'ConQT VMS centralizes vendor onboarding, compliance documentation, and multi-tier purchase approvals for enterprise manufacturing clients.',
@@ -283,7 +283,7 @@
       type: 'Automation SaaS',
       year: '2024',
       duration: '4 months',
-      img: 'assets/project-als.jpg',
+      img: 'assets/screen-als.jpg',
       gal1: 'assets/project-als.jpg',
       gal2: 'assets/project-jzero.jpg',
       overview: 'ALS Report Generator connects directly to live batch databases so analysts can populate locked compliance templates and edit inline.',
@@ -306,7 +306,7 @@
       type: 'Marketplace',
       year: '2023',
       duration: '2 months',
-      img: 'assets/project-heartyhelper.jpg',
+      img: 'assets/screen-heartyhelper.jpg',
       gal1: 'assets/project-heartyhelper.jpg',
       gal2: 'assets/project-superstarr.jpg',
       overview: 'HeartyHelper connects households with vetted domestic service providers through transparent profiles and predictable scheduling.',
@@ -323,10 +323,47 @@
     }
   };
 
-  // Navigate from index.html cards to case-study.html?project=<id>
+  let isFlying = false;
+  function flyToCaseStudy(imgSrc, url, fromRect) {
+    if (isFlying) return;
+    if (!fromRect || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.location.href = url;
+      return;
+    }
+    isFlying = true;
+    const cover = document.createElement('div');
+    cover.className = 'flight-cover';
+    cover.style.left = `${fromRect.left}px`;
+    cover.style.top = `${fromRect.top}px`;
+    cover.style.width = `${fromRect.width}px`;
+    cover.style.height = `${fromRect.height}px`;
+    cover.style.borderRadius = '12px';
+    cover.innerHTML = `<img src="${imgSrc}" alt=""><div class="flight-cover__scrim"></div>`;
+    document.body.appendChild(cover);
+
+    // Force layout before animating to full-viewport cover
+    cover.getBoundingClientRect();
+    cover.style.transition = 'left 0.58s cubic-bezier(0.7, 0, 0.2, 1), top 0.58s cubic-bezier(0.7, 0, 0.2, 1), width 0.58s cubic-bezier(0.7, 0, 0.2, 1), height 0.58s cubic-bezier(0.7, 0, 0.2, 1), border-radius 0.58s cubic-bezier(0.7, 0, 0.2, 1)';
+    cover.classList.add('is-expanding');
+    cover.style.left = '0px';
+    cover.style.top = '0px';
+    cover.style.width = '100vw';
+    cover.style.height = '100vh';
+    cover.style.borderRadius = '0px';
+
+    window.setTimeout(() => {
+      window.location.href = url;
+    }, 560);
+  }
+
+  // Navigate from index.html Grid cards with expansion flight
   document.querySelectorAll('.work-card[data-case]').forEach((card) => {
     card.addEventListener('click', () => {
-      window.location.href = `case-study.html?project=${encodeURIComponent(card.dataset.case)}`;
+      const id = card.dataset.case;
+      const thumb = card.querySelector('.work-card__thumb');
+      const img = card.querySelector('.work-card__thumb img');
+      const rect = thumb ? thumb.getBoundingClientRect() : card.getBoundingClientRect();
+      flyToCaseStudy(img ? img.src : `assets/screen-${id}.jpg`, `case-study.html?project=${encodeURIComponent(id)}`, rect);
     });
   });
 
@@ -866,6 +903,28 @@
       dirty = true;
     });
 
+    const midBoxRect = () => {
+      const r = cv.getBoundingClientRect();
+      const unit = r.width / visW;
+      const w = (S.a + S.b) * (1 - gapOf()) * unit;
+      const h = hfOf() * (S.a + S.b) * unit;
+      return {
+        left: r.left + r.width / 2 - w / 2,
+        top: r.top + r.height / 2 + camY * unit - h / 2,
+        width: w,
+        height: h,
+      };
+    };
+
+    if (viewEl) {
+      viewEl.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        const idx = mod(Math.round(pos), n);
+        flyToCaseStudy(items[idx].src, items[idx].link, midBoxRect());
+      });
+    }
+
     const endDrag = (e) => {
       if (!drag) return;
       const d = drag;
@@ -876,8 +935,12 @@
         const s = slotAt(e.clientX);
         target = Math.round(target);
         if (s !== null) {
-          if (s === Math.round(pos)) window.location.href = items[mod(s, n)].link;
-          else target = s;
+          if (s === Math.round(pos)) {
+            const idx = mod(s, n);
+            flyToCaseStudy(items[idx].src, items[idx].link, midBoxRect());
+          } else {
+            target = s;
+          }
         }
       } else {
         target = Math.round(target - d.sp * 1.1);
