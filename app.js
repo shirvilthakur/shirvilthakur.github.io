@@ -823,7 +823,7 @@
       e.preventDefault();
       const now = performance.now();
       if (now < lock || Math.abs(e.deltaX) < 3) return;
-      target = Math.round(target) + Math.sign(d = e.deltaX);
+      target = Math.round(target) + Math.sign(e.deltaX);
       lock = now + 420;
       manualUntil = now + 2600;
       dirty = true;
