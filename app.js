@@ -685,13 +685,13 @@ void main() {
     let ctx = baseCtx;
     const topCtx = top ? top.getContext('2d') : null;
 
-    // BendCarousel parameters (matching reference)
+    // BendCarousel parameters (horizontal 4:3 cards matching Grid)
     const BASE_W = 1260;
     const BASE_H = 720;
-    const cardWidth = 224;
-    const cardHeight = 276;
-    const gap = 12;
-    const bend = 1;
+    const cardWidth = 340;
+    const cardHeight = 240;
+    const gap = 14;
+    const bend = 0.72;
     const bendReach = 1;
     const edgeZone = 0.1;
     const edgeStretch = 2.5;
