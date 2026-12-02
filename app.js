@@ -793,21 +793,18 @@
     let pos = 0, vel = 0, target = 0, velSm = 0, lock = 0;
     let drag = null, lay = [], flat = 0.5, lastK = -1;
     let pauseControl = false;
-    let lastInteractAt = performance.now() - 1500; // First auto-advance starts ~2s after entering view
+    let manualUntil = 0; // timestamp until which manual snap/drag settles before continuous drift resumes
 
     [rail, viewEl].forEach((el) => {
       if (!el) return;
       el.addEventListener('mouseenter', () => { pauseControl = true; });
-      el.addEventListener('mouseleave', () => {
-        pauseControl = false;
-        lastInteractAt = performance.now();
-      });
+      el.addEventListener('mouseleave', () => { pauseControl = false; });
     });
 
     function go(i) {
       const k = Math.round(target);
       target = k + (mod(i - k + n / 2, n) - n / 2);
-      lastInteractAt = performance.now();
+      manualUntil = performance.now() + 2600;
       dirty = true;
     }
 
@@ -826,8 +823,9 @@
       e.preventDefault();
       const now = performance.now();
       if (now < lock || Math.abs(e.deltaX) < 3) return;
-      target = Math.round(target) + Math.sign(e.deltaX);
+      target = Math.round(target) + Math.sign(d = e.deltaX);
       lock = now + 420;
+      manualUntil = now + 2600;
       dirty = true;
     }, { passive: false });
 
@@ -839,6 +837,7 @@
       if (!step) return;
       e.preventDefault();
       target = Math.round(target) + step;
+      manualUntil = performance.now() + 2600;
       dirty = true;
     });
 
@@ -872,6 +871,7 @@
       const d = drag;
       drag = null;
       cv.removeAttribute('data-grab');
+      manualUntil = performance.now() + 2600;
       if (d.moved < 6) {
         const s = slotAt(e.clientX);
         target = Math.round(target);
@@ -901,10 +901,9 @@
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
 
-      // Gentle auto-advance every 3.5s when visible & not dragging/hovering controls
-      if (!drag && !pauseControl && now - lastInteractAt > 3500) {
-        target = Math.round(target) + 1;
-        lastInteractAt = now;
+      // Continuous slow rotation (~0.18 projects/sec) using the same smooth lens/bend physics
+      if (!reduce && !drag && !pauseControl && now > manualUntil) {
+        target += 0.18 * dt;
         dirty = true;
       }
 
