@@ -792,10 +792,19 @@
 
     let pos = 0, vel = 0, target = 0, velSm = 0, lock = 0;
     let drag = null, lay = [], flat = 0.5, lastK = -1;
+    let isHovered = false;
+    let lastInteractAt = performance.now();
+
+    root.addEventListener('mouseenter', () => { isHovered = true; });
+    root.addEventListener('mouseleave', () => {
+      isHovered = false;
+      lastInteractAt = performance.now();
+    });
 
     function go(i) {
       const k = Math.round(target);
       target = k + (mod(i - k + n / 2, n) - n / 2);
+      lastInteractAt = performance.now();
       dirty = true;
     }
 
@@ -888,6 +897,14 @@
       if (!visible) return;
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
+
+      // Gentle auto-advance every 3.8s when idle & not hovered
+      if (!reduce && !drag && !isHovered && now - lastInteractAt > 3800) {
+        target = Math.round(target) + 1;
+        lastInteractAt = now;
+        dirty = true;
+      }
+
       const k = drag ? 200 : 42, c = drag ? 27 : 10.4;
       if (reduce) {
         pos = target;
