@@ -901,9 +901,9 @@
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
 
-      // Continuous slow rotation (~0.18 projects/sec) using the same smooth lens/bend physics
-      if (!reduce && !drag && !pauseControl && now > manualUntil) {
-        target += 0.18 * dt;
+      // Continuous slow rotation (~0.22 projects/sec) using the same smooth lens/bend physics
+      if (!drag && !pauseControl && now > manualUntil) {
+        target += 0.22 * dt;
         dirty = true;
       }
 
