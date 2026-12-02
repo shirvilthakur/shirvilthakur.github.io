@@ -792,13 +792,16 @@
 
     let pos = 0, vel = 0, target = 0, velSm = 0, lock = 0;
     let drag = null, lay = [], flat = 0.5, lastK = -1;
-    let isHovered = false;
-    let lastInteractAt = performance.now();
+    let pauseControl = false;
+    let lastInteractAt = performance.now() - 1500; // First auto-advance starts ~2s after entering view
 
-    root.addEventListener('mouseenter', () => { isHovered = true; });
-    root.addEventListener('mouseleave', () => {
-      isHovered = false;
-      lastInteractAt = performance.now();
+    [rail, viewEl].forEach((el) => {
+      if (!el) return;
+      el.addEventListener('mouseenter', () => { pauseControl = true; });
+      el.addEventListener('mouseleave', () => {
+        pauseControl = false;
+        lastInteractAt = performance.now();
+      });
     });
 
     function go(i) {
@@ -898,8 +901,8 @@
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
 
-      // Gentle auto-advance every 3.8s when idle & not hovered
-      if (!reduce && !drag && !isHovered && now - lastInteractAt > 3800) {
+      // Gentle auto-advance every 3.5s when visible & not dragging/hovering controls
+      if (!drag && !pauseControl && now - lastInteractAt > 3500) {
         target = Math.round(target) + 1;
         lastInteractAt = now;
         dirty = true;
