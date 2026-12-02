@@ -684,102 +684,172 @@ img { max-width: 100%; display: block; }
   }
 }
 
-/* ─── 02B / BEND CAROUSEL GALLERY (WEBGL2) ─── */
-.bend-section {
-  padding: clamp(48px, 6vw, 88px) 0;
-}
-
-.bend-stage {
+/* ─── 02B / STRIP LENS CAROUSEL (WEBGL) ─── */
+.strip-stage {
   position: relative;
   width: 100%;
-  height: clamp(440px, 56vh, 620px);
+  height: clamp(460px, 64vh, 640px);
   overflow: hidden;
-  touch-action: pan-y;
   user-select: none;
-  background: var(--bg-page);
+  -webkit-user-select: none;
+  color: var(--ink-primary);
+  --st-ink: var(--ink-primary);
+  --st-shade: rgba(244, 244, 244, 0.94);
+  --st-name: clamp(1.75rem, 3.1vw, 2.75rem);
 }
 
-.bend-canvas {
+.strip-gl {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-  will-change: filter, opacity;
+  touch-action: pan-y;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
 }
 
-.bend-canvas--top {
+.strip-gl[data-grab] { cursor: grabbing; }
+.strip-gl[data-open] { cursor: pointer; }
+
+.strip-vg {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
+  background: linear-gradient(90deg, var(--st-shade) 0%, transparent 14%, transparent 86%, var(--st-shade) 100%);
+  opacity: 0.78;
 }
 
-.bend-pill {
+.strip-bot {
   position: absolute;
   left: 0;
-  top: 0;
-  padding: 8px 13px;
+  right: 0;
+  bottom: 0;
+  padding: 0 36px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.strip-rail {
   display: flex;
   align-items: center;
-  gap: 8px;
-  transform-origin: 0 0;
-  border-radius: 999px;
-  background: var(--ink-primary);
-  color: #ffffff;
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(0);
-  will-change: transform, opacity;
-  z-index: 5;
-  box-shadow: 0 10px 24px rgba(10, 10, 10, 0.18);
+  height: 26px;
+  margin-bottom: -2px;
+  pointer-events: auto;
 }
 
-.bend-pill__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--acid-lime);
-  flex: none;
-}
-
-.bend-caption {
-  position: absolute;
-  left: clamp(20px, 4vw, 48px);
-  right: clamp(20px, 4vw, 48px);
-  bottom: 16px;
+.strip-rail button {
+  width: 14px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  color: var(--ink-primary);
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+
+.strip-rail i {
+  display: block;
+  width: 1.5px;
+  height: 9px;
+  background: currentColor;
+  opacity: 0.28;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease;
+}
+
+.strip-rail button:hover i {
+  opacity: 0.85;
+}
+
+.strip-name {
+  position: relative;
+  width: 100%;
+  height: 1.18em;
+  overflow: hidden;
   white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  z-index: 4;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.16;
+  font-size: var(--st-name);
+  color: var(--ink-primary);
 }
 
-.bend-caption__tag {
-  opacity: 0.52;
-  margin-left: 8px;
+.strip-name [data-row] {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+  display: flex;
 }
 
-.bend-caption__index {
-  opacity: 0.52;
+.strip-name span {
+  display: inline-block;
+  white-space: pre;
+  will-change: transform;
+}
+
+.strip-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 1.3em;
+  font-size: 0.86rem;
+}
+
+.strip-side [data-dim] {
+  color: var(--ink-muted);
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-size: 0.76rem;
+}
+
+.strip-view {
+  pointer-events: auto;
+  position: relative;
+  color: var(--ink-primary);
+  font-weight: 600;
+  font-size: 0.84rem;
+  display: inline-block;
+  padding-bottom: 3px;
+  cursor: pointer;
+}
+
+.strip-view::before,
+.strip-view::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+}
+
+.strip-view::before { opacity: 0.3; }
+.strip-view::after {
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 0.55s cubic-bezier(0.7, 0, 0.2, 1);
+}
+.strip-view:hover::after {
+  transform: scaleX(1);
+  transform-origin: 0 50%;
 }
 
 @media (max-width: 640px) {
-  .bend-stage {
-    height: 380px;
-  }
+  .strip-stage { height: 400px; }
+  .strip-bot { padding: 0 16px 16px; }
+  .strip-side { flex-wrap: wrap; gap: 6px 14px; }
 }
 
 /* ─── 03 / ABOUT BANNER (#ececec ROUNDED BLOCK) ─── */

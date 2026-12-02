@@ -547,481 +547,436 @@
     document.fonts.ready.then(drawProcessWires);
   }
 
-  // ─── 10. WEBGL2 BEND CAROUSEL GALLERY ───
-  (function initBendCarousel() {
+  // ─── 10. OPTIMIZED WEBGL STRIP LENS CAROUSEL ───
+  (function initStripCarousel() {
     const root = document.getElementById('bend-carousel');
-    const canvas = document.getElementById('bend-canvas');
-    const top = document.getElementById('bend-canvas-top');
-    const pill = document.getElementById('bend-pill');
-    const captionBox = document.getElementById('bend-caption');
-    const titleEl = document.getElementById('bend-title');
-    const tagEl = document.getElementById('bend-tag');
-    const indexEl = document.getElementById('bend-index');
-    if (!root || !canvas) return;
+    const cv = document.getElementById('strip-gl');
+    const rail = document.getElementById('strip-rail');
+    const nameEl = document.getElementById('strip-name');
+    const metaEl = document.getElementById('strip-meta');
+    const countEl = document.getElementById('strip-count');
+    const viewEl = document.getElementById('strip-view');
+    if (!root || !cv) return;
 
     const items = [
-      { src: 'assets/screen-jzero.jpg', fallback: 'assets/project-jzero.jpg', title: 'JZero', tag: 'Industrial SaaS, 2025', link: 'case-study.html?project=jzero' },
-      { src: 'assets/screen-magicwand.jpg', fallback: 'assets/project-magicwand.jpg', title: 'ConQT MagicWand', tag: 'No-Code Builder, 2024', link: 'case-study.html?project=magicwand' },
-      { src: 'assets/screen-superstarr.jpg', fallback: 'assets/project-superstarr.jpg', title: 'Superstarr', tag: 'Mobile App, 2023', link: 'case-study.html?project=superstarr' },
-      { src: 'assets/screen-vms.jpg', fallback: 'assets/project-vms.jpg', title: 'ConQT VMS', tag: 'Enterprise B2B, 2024', link: 'case-study.html?project=vms' },
-      { src: 'assets/screen-als.jpg', fallback: 'assets/project-als.jpg', title: 'ALS Report Engine', tag: 'Automation, 2024', link: 'case-study.html?project=als' },
-      { src: 'assets/screen-heartyhelper.jpg', fallback: 'assets/project-heartyhelper.jpg', title: 'HeartyHelper', tag: 'Marketplace, 2023', link: 'case-study.html?project=heartyhelper' },
+      { src: 'assets/screen-jzero.jpg', title: 'JZero', summary: 'Industrial SaaS', year: '2025', link: 'case-study.html?project=jzero' },
+      { src: 'assets/screen-magicwand.jpg', title: 'ConQT MagicWand', summary: 'No-Code Builder', year: '2024', link: 'case-study.html?project=magicwand' },
+      { src: 'assets/screen-superstarr.jpg', title: 'Superstarr', summary: 'Mobile App', year: '2023', link: 'case-study.html?project=superstarr' },
+      { src: 'assets/screen-vms.jpg', title: 'ConQT VMS', summary: 'Enterprise B2B', year: '2024', link: 'case-study.html?project=vms' },
+      { src: 'assets/screen-als.jpg', title: 'ALS Report Engine', summary: 'Automation', year: '2024', link: 'case-study.html?project=als' },
+      { src: 'assets/screen-heartyhelper.jpg', title: 'HeartyHelper', summary: 'Marketplace', year: '2023', link: 'case-study.html?project=heartyhelper' },
     ];
+    const n = items.length;
+    const mod = (a, b) => ((a % b) + b) % b;
+    const pad = (v) => String(v).padStart(2, '0');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const VERT = `#version 300 es
-in vec2 aPos;
-in vec2 aUV;
-in float aA;
-uniform vec2 uRes;
-out vec2 vUV;
-out float vA;
-void main() {
-    vUV = aUV;
-    vA = aA;
-    gl_Position = vec4(aPos.x / uRes.x * 2.0 - 1.0, 1.0 - aPos.y / uRes.y * 2.0, 0.0, 1.0);
-}`;
-    const FRAG = `#version 300 es
-precision mediump float;
-uniform sampler2D uTex;
-uniform float uGray;
-uniform float uBright;
-uniform float uAlpha;
-in vec2 vUV;
-in float vA;
-out vec4 outColor;
-void main() {
-    vec4 c = texture(uTex, vUV);
-    float g = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-    vec3 rgb = mix(c.rgb, vec3(g), uGray) * uBright;
-    float a = vA * uAlpha;
-    outColor = vec4(rgb * a, a);
-}`;
+    const gl = cv.getContext('webgl2', { antialias: true, alpha: true })
+      || cv.getContext('webgl', { antialias: true, alpha: true });
+    if (!gl) return;
+    const gl2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+    gl.getExtension('OES_standard_derivatives');
 
-    function createGLRenderer(cv) {
-      let gl = null;
-      try {
-        gl = cv.getContext('webgl2', { antialias: true, premultipliedAlpha: true, alpha: true });
-      } catch {
-        gl = null;
+    const VERT = `
+      attribute vec2 aPos;
+      uniform float uD, uA, uB, uC, uS, uVel, uTime, uCamY, uEdge, uHf, uLen, uFlat;
+      uniform vec2 uView;
+      varying vec2 vUv; varying float vOpen; varying float vEdge; varying float vDu; varying float vDv;
+      void main() {
+        vUv = aPos + 0.5;
+        float yn = aPos.y;
+        float d = uD + aPos.x * uLen;
+        float ad = abs(d), e = max(0.0, ad - uFlat);
+        float x = sign(d) * ((uA + uB) * min(ad, uFlat) + uA * e + uC / uS * (1.0 - exp(-uS * e)) + (uB - uC) * 0.07 * (1.0 - exp(-e / 0.07)));
+        vOpen = exp(-e * 0.8);
+        float h = uHf * (uA + uB) * (0.17 + 0.83 * exp(-e / 0.85));
+        x -= uVel * (yn * yn) * 2.6;
+        x += sin(yn * 5.0 + uTime * 2.0) * 0.05 * uVel;
+        vec2 p = vec2(x, yn * h);
+        float sc = e > 0.0 ? uA + uC * exp(-uS * e) + (uB - uC) * exp(-e / 0.07) : uA + uB;
+        vDu = 1.0 / (uLen * sc);
+        vDv = 1.0 / max(h, 0.001);
+        float nx = p.x * 2.0 / uView.x;
+        vEdge = sign(nx) * smoothstep(0.6, 1.0, abs(nx)) * uEdge;
+        gl_Position = vec4(nx, (p.y - uCamY) * 2.0 / uView.y, 0.0, 1.0);
+      }`;
+
+    const FRAG_BASE = `
+      precision highp float;
+      uniform sampler2D uTex; uniform float uImg, uVel, uPa, uReady;
+      varying vec2 vUv; varying float vOpen; varying float vEdge; varying float vDu;
+      /*CORNER*/
+      void main() {
+        vec2 c = vUv - 0.5;
+        float lens = 0.2 * (1.0 - vOpen) + min(1.2, abs(uVel) * 0.9);
+        vec2 uv = 0.5 + c * (1.0 - lens * 0.42 * (0.25 - c.y * c.y) * 4.0);
+        uv.x += uVel * 0.12 * (c.y * c.y);
+        vec2 sc = uImg > uPa ? vec2(uPa / uImg, 1.0) : vec2(1.0, uImg / uPa);
+        uv = (uv - 0.5) * sc + 0.5;
+        vec3 col = vec3(0.0); float k = uVel * 0.02;
+        float ob = min(0.6, abs(vEdge) * 0.7 * vDu), oc = ob * 0.35 * sign(vEdge);
+        for (int i = 0; i < 15; i++) {
+          float f = float(i) / 14.0 - 0.5, o = (k + ob) * f;
+          col.r += texture2D(uTex, uv + vec2(o + oc, 0.0)).r;
+          col.g += texture2D(uTex, uv + vec2(o, 0.0)).g;
+          col.b += texture2D(uTex, uv + vec2(o - oc, 0.0)).b;
+        }
+        col /= 15.0;
+        float g = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(vec3(g) * 0.92, col, 0.35 + 0.65 * vOpen);
+        col *= mix(0.75, 1.0, vOpen);
+        gl_FragColor = vec4(col * uReady, uReady) * corner();
+      }`;
+
+    const CORNER_ROUND = `uniform float uRad; varying float vDv;
+      float corner(){ if (vDv <= 0.0) return 1.0; vec2 s = vec2(1.0 / max(vDu, 1e-6), 1.0 / vDv); float r = min(uRad, min(s.x, s.y) * 0.5); vec2 q = abs(vUv - 0.5) * s - (s * 0.5 - vec2(r)); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; float px = uRad / 4.0; return 1.0 - smoothstep(-0.6 * px, 0.6 * px, d); }`;
+    const FRAG_ROUND = FRAG_BASE.replace('/*CORNER*/', CORNER_ROUND);
+    const FRAG_SQUARE = FRAG_BASE.replace('/*CORNER*/', 'float corner(){ return 1.0; }');
+
+    const sh = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    };
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+    let frag = sh(gl.FRAGMENT_SHADER, FRAG_ROUND);
+    if (!gl.getShaderParameter(frag, gl.COMPILE_STATUS)) frag = sh(gl.FRAGMENT_SHADER, FRAG_SQUARE);
+    gl.attachShader(prog, frag);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+
+    const U = {};
+    ['uD', 'uA', 'uB', 'uC', 'uS', 'uVel', 'uTime', 'uCamY', 'uEdge', 'uHf', 'uLen', 'uFlat', 'uView', 'uTex', 'uImg', 'uPa', 'uReady', 'uRad']
+      .forEach((k) => { U[k] = gl.getUniformLocation(prog, k); });
+
+    const SX = 40, SY = 24;
+    const verts = [], idx = [];
+    for (let j = 0; j <= SY; j++) for (let i = 0; i <= SX; i++) verts.push(i / SX - 0.5, j / SY - 0.5);
+    for (let j = 0; j < SY; j++) {
+      for (let i = 0; i < SX; i++) {
+        const a = j * (SX + 1) + i, b = a + 1, c = a + SX + 1, d = c + 1;
+        idx.push(a, b, c, b, d, c);
       }
-      if (!gl) return null;
-      const compile = (type, src) => {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
-      };
-      const vs = compile(gl.VERTEX_SHADER, VERT);
-      const fs = compile(gl.FRAGMENT_SHADER, FRAG);
-      if (!vs || !fs) return null;
-      const prog = gl.createProgram();
-      gl.attachShader(prog, vs);
-      gl.attachShader(prog, fs);
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-      gl.useProgram(prog);
+    }
+    const vb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
 
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      const stride = 5 * 4;
-      const attr = (name, size, offset) => {
-        const loc = gl.getAttribLocation(prog, name);
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset);
-      };
-      attr('aPos', 2, 0);
-      attr('aUV', 2, 8);
-      attr('aA', 1, 16);
-      const uRes = gl.getUniformLocation(prog, 'uRes');
-      const uGray = gl.getUniformLocation(prog, 'uGray');
-      const uBright = gl.getUniformLocation(prog, 'uBright');
-      const uAlpha = gl.getUniformLocation(prog, 'uAlpha');
-      gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      const textures = new Map();
+    const loc = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+    gl.uniform1i(U.uTex, 0);
+    gl.activeTexture(gl.TEXTURE0);
 
-      return {
-        setSource(i, src) {
-          let tex = textures.get(i) || gl.createTexture();
-          gl.bindTexture(gl.TEXTURE_2D, tex);
-          try {
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
-          } catch {
-            gl.deleteTexture(tex);
-            textures.delete(i);
-            return;
-          }
-          textures.set(i, tex);
+    const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    const pics = items.map((item) => ({ tex: null, asp: 1.42, at: 0, src: item.src }));
+    let dirty = true;
+
+    pics.forEach((p) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        if (!img.naturalWidth) return;
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        if (gl2) {
           gl.generateMipmap(gl.TEXTURE_2D);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        },
-        hasSource: (i) => textures.has(i),
-        resize: (w, h) => gl.viewport(0, 0, w, h),
-        begin(W, H) {
-          gl.uniform2f(uRes, W, H);
-          gl.clearColor(0, 0, 0, 0);
-          gl.clear(gl.COLOR_BUFFER_BIT);
-        },
-        card(i, verts, count, gray, bright, alpha) {
-          const tex = textures.get(i);
-          if (!tex || count < 4) return;
-          gl.bindTexture(gl.TEXTURE_2D, tex);
-          gl.uniform1f(uGray, gray);
-          gl.uniform1f(uBright, bright);
-          gl.uniform1f(uAlpha, alpha);
-          gl.bufferData(gl.ARRAY_BUFFER, verts.subarray(0, count * 5), gl.DYNAMIC_DRAW);
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, count);
-        },
-      };
-    }
-
-    const glr = createGLRenderer(canvas);
-    const baseCtx = glr ? null : canvas.getContext('2d');
-    if (!glr && !baseCtx) return;
-    let ctx = baseCtx;
-    const topCtx = top ? top.getContext('2d') : null;
-
-    // BendCarousel parameters (horizontal 4:3 cards matching Grid)
-    const BASE_W = 1260;
-    const BASE_H = 720;
-    const cardWidth = 340;
-    const cardHeight = 240;
-    const gap = 14;
-    const bend = 0.72;
-    const bendReach = 1;
-    const edgeZone = 0.1;
-    const edgeStretch = 2.5;
-    const edgeFade = true;
-    const introSpeed = 1600;
-    const introLength = 0.9;
-    const speed = 42;
-    const dimAmount = 0.6;
-    const scrollSpeed = 0.55;
-    const scrollWeight = 0.55;
-    const insetBottom = 46;
-
-    const loaded = items.map((item) => {
-      const el = new Image();
-      el.decoding = 'async';
-      el.onerror = () => {
-        if (item.fallback && !el.dataset.fellback) {
-          el.dataset.fellback = '1';
-          el.src = item.fallback;
+          if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+        } else {
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         }
+        p.tex = t;
+        p.asp = img.naturalWidth / Math.max(1, img.naturalHeight);
+        p.at = performance.now();
+        dirty = true;
       };
-      el.src = item.src;
-      return el;
+      img.src = p.src;
     });
 
-    let W = 0, H = 0, dpr = 1;
-    const ar = cardWidth / cardHeight;
-    const sources = loaded.map(() => null);
-    let sourceH = 0;
+    // Build ruler ticks
+    if (rail) {
+      rail.innerHTML = items.map((it, i) => `<button type="button" aria-label="${it.title}" data-tick="${i}"><i></i></button>`).join('');
+      rail.querySelectorAll('button[data-tick]').forEach((btn) => {
+        btn.addEventListener('click', () => go(Number(btn.dataset.tick)));
+      });
+    }
 
-    const maxCardH = () => {
-      const s = Math.min(Math.max(H - insetBottom, 1) / BASE_H, W / 560);
-      const hMax = (cardHeight + 0.94 * bend * Math.exp(0.0045 * bendReach * BASE_W)) * s;
-      return Math.min(hMax, H);
-    };
+    let W = 1, H = 1, dpr = 1, phone = false, visW = 12.8, visH = 8, camY = -0.45;
+    const S = { a: 0.16, b: 5.44, c: 2.0, s: 0.8 };
+    const CORNER_PX = 8;
 
-    const buildSource = (i) => {
-      const im = loaded[i];
-      if (!im.complete || !im.naturalWidth || !sourceH) return;
-      const iw = im.naturalWidth;
-      const ih = im.naturalHeight;
-      let sw = iw, sh = ih;
-      if (iw / ih > ar) sw = ih * ar;
-      else sh = iw / ar;
-      const th = Math.max(1, Math.round(Math.min(sh, sourceH)));
-      const tw = Math.max(1, Math.round(th * ar));
-      const c = sources[i] || document.createElement('canvas');
-      c.width = tw;
-      c.height = th;
-      const cx = c.getContext('2d');
-      if (!cx) return;
-      cx.imageSmoothingQuality = 'high';
-      cx.drawImage(im, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, tw, th);
-      sources[i] = c;
-      glr?.setSource(i, c);
-    };
-
-    const rebuildSources = () => {
-      const want = Math.ceil(maxCardH() * dpr);
-      if (sourceH && Math.abs(want - sourceH) / sourceH < 0.15) return;
-      sourceH = want;
-      loaded.forEach((_, i) => buildSource(i));
-    };
-
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = root.clientWidth;
-      H = root.clientHeight;
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      glr?.resize(canvas.width, canvas.height);
-      if (top) {
-        top.width = canvas.width;
-        top.height = canvas.height;
-      }
-      rebuildSources();
-    };
+    function resize() {
+      W = Math.max(1, root.clientWidth);
+      H = Math.max(1, root.clientHeight);
+      const asp = W / H;
+      phone = asp < 0.95;
+      dpr = Math.min(window.devicePixelRatio || 1, W < 700 ? 1.5 : 2);
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      gl.viewport(0, 0, cv.width, cv.height);
+      S.a = phone ? 0.1 : 0.16;
+      S.b = phone ? 3.2 : 5.44;
+      S.c = phone ? 1.1 : 2.0;
+      S.s = phone ? 1.1 : 0.8;
+      visW = Math.max(phone ? (S.a + S.b) * 1.5 : 12.8, 6.754 * asp);
+      visH = visW / asp;
+      camY = phone ? -0.55 : -0.45;
+      dirty = true;
+    }
+    new ResizeObserver(resize).observe(root);
     resize();
 
-    let pointer = null;
-    let hoverK = null;
-    let geom = null;
-    let verts = new Float32Array(8192);
-
-    const hitTest = (x, y) => {
-      if (!geom || x < 0 || x >= W) return null;
-      const { warp, hAt, offset, step, cw, cy } = geom;
-      const rel = (warp(x) + warp(x + 1)) / 2 - offset;
-      const i = Math.floor(rel / step);
-      return (rel - i * step) / cw < 1 && Math.abs(y - cy) < hAt(x) / 2 ? i : null;
+    const gapOf = () => {
+      const gpx = 26 * Math.min(1, Math.max(0.4, W / 1200));
+      return Math.min(0.45, gpx / ((S.a + S.b) * (W / visW)));
+    };
+    const hfOf = () => {
+      const cap = (0.58 * visH) / (S.a + S.b);
+      return Math.min((1 - gapOf()) / 1.42, cap);
+    };
+    const lensX = (d, flat = 0.5) => {
+      const ad = Math.abs(d), e = Math.max(0, ad - flat);
+      return Math.sign(d) * ((S.a + S.b) * Math.min(ad, flat) + S.a * e + (S.c / S.s) * (1 - Math.exp(-S.s * e)) + (S.b - S.c) * 0.07 * (1 - Math.exp(-e / 0.07)));
     };
 
-    const draw = (offset, dim = 0, litK = null) => {
-      if (!glr) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, W, H);
+    let shown = -1;
+    function setName(k, dir) {
+      if (k === shown) return;
+      const first = shown < 0;
+      shown = k;
+      const item = items[k];
+      if (metaEl) metaEl.textContent = `${item.summary}, ${item.year}`;
+      if (countEl) countEl.textContent = `${pad(k + 1)} / ${pad(n)}`;
+      if (viewEl) viewEl.href = item.link;
+
+      if (!nameEl) return;
+      const rows = Array.from(nameEl.children);
+      rows.slice(0, -1).forEach((r) => r.remove());
+      rows.slice(-1).forEach((row) => {
+        const cs = Array.from(row.children);
+        cs.forEach((s, j) => s.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-110 * dir}%)` }], {
+          duration: reduce ? 0 : 240, delay: j * 8, easing: 'cubic-bezier(.6,0,.8,.2)', fill: 'forwards',
+        }));
+        window.setTimeout(() => row.remove(), reduce ? 0 : 250 + cs.length * 8 + 30);
+      });
+      const wrap = document.createElement('div');
+      wrap.setAttribute('data-row', '');
+      nameEl.appendChild(wrap);
+      Array.from(item.title).forEach((ch, j) => {
+        const s = document.createElement('span');
+        s.textContent = ch;
+        wrap.appendChild(s);
+        if (!first) {
+          s.animate([{ transform: `translateY(${110 * dir}%)` }, { transform: 'translateY(0)' }], {
+            duration: reduce ? 0 : 680, delay: 180 + j * 22, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards',
+          });
+        }
+      });
+    }
+
+    let pos = 0, vel = 0, target = 0, velSm = 0, lock = 0;
+    let drag = null, lay = [], flat = 0.5, lastK = -1;
+
+    function go(i) {
+      const k = Math.round(target);
+      target = k + (mod(i - k + n / 2, n) - n / 2);
+      dirty = true;
+    }
+
+    const slotAt = (clientX) => {
+      const r = cv.getBoundingClientRect();
+      const u = ((clientX - r.left) / r.width - 0.5) * visW;
+      for (const it of lay) {
+        if (u >= lensX(it.d - it.L / 2, flat) && u < lensX(it.d + it.L / 2, flat)) return it.s;
       }
-      if (!W || !H) return;
-      const DH = Math.max(H - insetBottom, 1);
-      const s = Math.min(DH / BASE_H, W / 560);
-      const cw = cardWidth * s;
-      const step = (cardWidth + gap) * s;
-      const n = loaded.length;
-      const cy = (DH * 359) / BASE_H;
-      const k = 0.0045 * bendReach;
-      const hAt = (x) => (cardHeight + 0.94 * bend * Math.exp(k * BASE_W * (x / W))) * s;
+      return null;
+    };
 
-      const Z = edgeZone * W;
-      const Zc = Z / Math.max(edgeStretch, 1);
-      const p = Math.max(edgeStretch, 1);
-      const warp = (x) => {
-        if (Z <= 0) return x;
-        if (x < Z) return Z - Zc * (1 - Math.pow(x / Z, p));
-        if (x > W - Z) return W - Z + Zc * (1 - Math.pow((W - x) / Z, p));
-        return x;
-      };
+    // Horizontal swipe wheel moves 1 project; vertical wheel passes through to page scroll
+    root.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now < lock || Math.abs(e.deltaX) < 3) return;
+      target = Math.round(target) + Math.sign(e.deltaX);
+      lock = now + 420;
+      dirty = true;
+    }, { passive: false });
 
-      geom = { warp, hAt, offset, step, cw, cy };
-      hoverK = null;
-      if (pointer && pointer.x >= 0 && pointer.x < W) {
-        const rel = (warp(pointer.x) + warp(pointer.x + 1)) / 2 - offset;
-        const i = Math.floor(rel / step);
-        const h = hAt(pointer.x);
-        if ((rel - i * step) / cw < 1 && Math.abs(pointer.y - cy) < h / 2) hoverK = i;
-      }
+    window.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const rect = root.getBoundingClientRect();
+      if (rect.bottom < 80 || rect.top > window.innerHeight - 80) return;
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      target = Math.round(target) + step;
+      dirty = true;
+    });
 
-      const edgeAlpha = (x) =>
-        edgeFade && Z > 0 ? Math.min(1, Math.pow(Math.max(Math.min(x, W - x), 0) / (Z * 0.45), 1.5)) : 1;
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, p: pos, lx: e.clientX, lt: performance.now(), sp: 0, moved: 0 };
+      cv.setAttribute('data-grab', '');
+      try { cv.setPointerCapture(e.pointerId); } catch {}
+    });
 
-      if (glr) {
-        glr.begin(W, H);
-        const lo = warp(0);
-        const hi = warp(W);
-        const unwarp = (v) => {
-          if (v <= lo) return 0;
-          if (v >= hi) return W;
-          let a = 0, b = W;
-          for (let it = 0; it < 22; it++) {
-            const m = (a + b) / 2;
-            if (warp(m) < v) a = m;
-            else b = m;
-          }
-          return (a + b) / 2;
-        };
-        const first = Math.floor((lo - offset) / step);
-        const last = Math.floor((hi - offset) / step);
-        for (let i = first; i <= last; i++) {
-          const idx = ((i % n) + n) % n;
-          if (!glr.hasSource(idx)) continue;
-          const start = offset + i * step;
-          const xs = unwarp(start);
-          const xe = unwarp(start + cw);
-          if (xe - xs < 0.01) continue;
-          const need = (Math.ceil((xe - xs) / 3) + 3) * 10;
-          if (verts.length < need) verts = new Float32Array(need * 2);
-          let c = 0;
-          const push = (x) => {
-            const u = Math.min(Math.max((warp(x) - start) / cw, 0), 1);
-            const h = hAt(x);
-            const a = edgeAlpha(x);
-            const o = c * 5;
-            verts[o] = x;
-            verts[o + 1] = cy - h / 2;
-            verts[o + 2] = u;
-            verts[o + 3] = 0;
-            verts[o + 4] = a;
-            verts[o + 5] = x;
-            verts[o + 6] = cy + h / 2;
-            verts[o + 7] = u;
-            verts[o + 8] = 1;
-            verts[o + 9] = a;
-            c += 2;
-          };
-          push(xs);
-          for (let x = Math.floor(xs / 3) * 3 + 3; x < xe; x += 3) push(x);
-          push(xe);
-          const lit = litK !== null && i === litK;
-          const g = lit ? 0 : dim;
-          const fall = lit ? 1 : 1 - dim * dimAmount;
-          glr.card(idx, verts, c, g, 1, fall);
+    cv.addEventListener('pointermove', (e) => {
+      if (!drag) {
+        if (e.pointerType === 'mouse') {
+          cv.toggleAttribute('data-open', slotAt(e.clientX) === Math.round(pos) && Math.abs(pos - Math.round(pos)) < 0.2);
         }
         return;
       }
-
-      // 2D Canvas Fallback
-      const drawColumns = (only) => {
-        for (let x = 0; x < W; x++) {
-          const rel = (warp(x) + warp(x + 1)) / 2 - offset;
-          const i = Math.floor(rel / step);
-          const u = (rel - i * step) / cw;
-          if (u >= 1 || (only !== null && i !== only)) continue;
-          const idx = ((i % n) + n) % n;
-          const src = sources[idx];
-          if (!src) continue;
-          const h = hAt(x + 0.5);
-          ctx.globalAlpha = edgeAlpha(x);
-          ctx.drawImage(src, Math.min(u * src.width, src.width - 0.5), 0, 1, src.height, x, cy - h / 2, 1.3, h);
-        }
-        ctx.globalAlpha = 1;
-      };
-      drawColumns(null);
-      canvas.style.filter = dim > 0.001 ? `grayscale(${dim.toFixed(3)})` : '';
-      canvas.style.opacity = String((1 - dim * dimAmount).toFixed(3));
-      if (top && topCtx) {
-        topCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        topCtx.clearRect(0, 0, W, H);
-        if (dim > 0.001 && litK !== null) {
-          const base = ctx;
-          ctx = topCtx;
-          drawColumns(litK);
-          ctx = base;
-        }
-      }
-    };
-
-    const distance = (t) => speed * t + Math.max(introSpeed - speed, 0) * introLength * (1 - Math.exp(-t / introLength));
-    let raf = 0, start = -1, visible = false, target = 0, current = 0, lastNow = -1;
-    let dim = 0, litK = null, captionK = null;
-    let pillX = 0, pillY = 0, pillS = 0;
-    let dragging = false, lastX = 0, lastT = 0, vx = 0, travel = 0, downX = 0;
-
-    const updateCaption = () => {
-      if (!captionBox) return;
-      captionBox.style.opacity = hoverK !== null ? '1' : '0';
-      if (hoverK === null || hoverK === captionK) return;
-      captionK = hoverK;
-      const n = items.length;
-      const idx = ((hoverK % n) + n) % n;
-      if (titleEl) titleEl.textContent = items[idx].title;
-      if (tagEl) tagEl.textContent = items[idx].tag;
-      if (indexEl) indexEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
-    };
-
-    const frame = (now) => {
-      if (start < 0) start = now;
-      const dt = lastNow < 0 ? 0 : Math.min((now - lastNow) / 1000, 0.1);
-      lastNow = now;
-      current += (target - current) * (1 - Math.exp(-dt / scrollWeight));
-      const t = (now - start) / 1000;
-      const s = Math.min(Math.max(H - insetBottom, 1) / BASE_H, W / 560);
-
-      if (hoverK !== null) litK = hoverK;
-      const want = hoverK !== null ? 1 : 0;
-      dim += (want - dim) * (1 - Math.exp(-dt / 0.18));
-      if (dim < 0.001) litK = null;
-
-      draw(-distance(t) * s + current, dim, litK);
-
-      const showPill = !!pill && hoverK !== null && !dragging;
-      root.style.cursor = dragging ? 'grabbing' : showPill ? 'none' : hoverK !== null ? 'pointer' : 'grab';
-      if (pill) {
-        if (pointer) {
-          pillX += (pointer.x - pillX) * (1 - Math.exp(-dt / 0.06));
-          pillY += (pointer.y - pillY) * (1 - Math.exp(-dt / 0.06));
-        }
-        pillS += ((showPill ? 1 : 0) - pillS) * (1 - Math.exp(-dt / 0.12));
-        pill.style.transform = `translate3d(${pillX + 14}px, ${pillY + 14}px, 0) scale(${pillS})`;
-        pill.style.opacity = String(Math.min(1, pillS * 1.4));
-      }
-      updateCaption();
-      raf = visible ? requestAnimationFrame(frame) : 0;
-      if (!raf) lastNow = -1;
-    };
-
-    loaded.forEach((im, i) => {
-      im.onload = () => buildSource(i);
-      if (im.complete) buildSource(i);
-    });
-
-    new ResizeObserver(() => resize()).observe(root);
-
-    root.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' && !dragging) return;
-      const r = root.getBoundingClientRect();
-      pointer = { x: e.clientX - r.left, y: e.clientY - r.top };
-      if (!dragging) return;
+      const dx = e.clientX - drag.x;
       const now = performance.now();
-      const dx = e.clientX - lastX;
-      travel = Math.max(travel, Math.abs(e.clientX - downX));
-      target += dx;
-      const dtm = Math.max(now - lastT, 16);
-      const v = Math.max(-2500, Math.min(2500, (dx / dtm) * 1000));
-      vx = vx * 0.6 + v * 0.4;
-      lastX = e.clientX;
-      lastT = now;
-    });
-
-    root.addEventListener('pointerleave', () => {
-      pointer = null;
-    });
-
-    root.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
-      dragging = true;
-      travel = 0;
-      downX = e.clientX;
-      lastX = e.clientX;
-      lastT = performance.now();
-      vx = 0;
-      root.setPointerCapture(e.pointerId);
+      const per = W * (phone ? 0.5 : 0.28);
+      target = drag.p - dx / per;
+      drag.moved = Math.max(drag.moved, Math.abs(dx));
+      drag.sp = (dx - (drag.lx - drag.x)) / Math.max(1, now - drag.lt);
+      drag.lx = e.clientX;
+      drag.lt = now;
+      dirty = true;
     });
 
     const endDrag = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      if (performance.now() - lastT < 80) target += vx * 0.35 * scrollSpeed;
-      if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId);
-    };
-    root.addEventListener('pointerup', endDrag);
-    root.addEventListener('pointercancel', endDrag);
-
-    root.addEventListener('wheel', (e) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      target -= e.deltaX * scrollSpeed;
-    }, { passive: false });
-
-    root.addEventListener('click', (e) => {
-      if (travel > 6) return;
-      const r = root.getBoundingClientRect();
-      const k = hitTest(e.clientX - r.left, e.clientY - r.top);
-      if (k !== null) {
-        const idx = ((k % items.length) + items.length) % items.length;
-        window.location.href = items[idx].link;
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      cv.removeAttribute('data-grab');
+      if (d.moved < 6) {
+        const s = slotAt(e.clientX);
+        target = Math.round(target);
+        if (s !== null) {
+          if (s === Math.round(pos)) window.location.href = items[mod(s, n)].link;
+          else target = s;
+        }
+      } else {
+        target = Math.round(target - d.sp * 1.1);
       }
+      dirty = true;
+    };
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', () => {
+      if (!drag) return;
+      target = Math.round(target);
+      drag = null;
+      cv.removeAttribute('data-grab');
     });
+
+    let raf = 0, last = performance.now(), visible = false;
+    const K = 6;
+
+    function frame(now) {
+      raf = visible ? requestAnimationFrame(frame) : 0;
+      if (!visible) return;
+      const dt = Math.min(0.04, (now - last) / 1000);
+      last = now;
+      const k = drag ? 200 : 42, c = drag ? 27 : 10.4;
+      if (reduce) {
+        pos = target;
+        vel = 0;
+      } else {
+        vel += (k * (target - pos) - c * vel) * dt;
+        pos += vel * dt;
+      }
+      velSm += (vel - velSm) * (1 - Math.exp(-9 * dt));
+      const moving = Math.abs(vel) > 0.0004 || Math.abs(target - pos) > 0.0004 || Math.abs(velSm) > 0.0004;
+      const kk = mod(Math.round(pos), n);
+      if (kk !== lastK) {
+        setName(kk, Math.sign(target - pos) || 1);
+        lastK = kk;
+        dirty = true;
+      }
+      if (!moving && !drag && !dirty) return;
+      dirty = false;
+
+      if (rail) {
+        const ticks = rail.querySelectorAll('i');
+        const at = mod(pos, n);
+        ticks.forEach((t, i) => {
+          const far = Math.min(Math.abs(i - at), n - Math.abs(i - at));
+          const g = Math.exp(-(far * far) / 0.9);
+          t.style.transform = `scaleY(${(1 + 1.4 * g).toFixed(3)})`;
+          t.style.opacity = (0.28 + 0.72 * g).toFixed(3);
+        });
+      }
+
+      const uv = Math.max(-1, Math.min(1, velSm * 0.16));
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(U.uView, visW, visH);
+      gl.uniform1f(U.uRad, (CORNER_PX * visW) / Math.max(1, W));
+      gl.uniform1f(U.uCamY, camY);
+      gl.uniform1f(U.uA, S.a);
+      gl.uniform1f(U.uB, S.b);
+      gl.uniform1f(U.uC, S.c);
+      gl.uniform1f(U.uS, S.s);
+      gl.uniform1f(U.uTime, now / 1000);
+      gl.uniform1f(U.uEdge, 1.0);
+
+      const base = Math.round(pos);
+      const i0 = Math.floor(pos), fr = pos - i0;
+      const P = fr;
+      flat = 0.5;
+      lay = [];
+      let cc = 0;
+      for (let s = i0; s <= base + K; s++) {
+        if (s > i0) cc += 1;
+        lay.push({ s, d: cc - P, L: 1 });
+      }
+      cc = 0;
+      for (let s = i0 - 1; s >= base - K; s--) {
+        cc -= 1;
+        lay.push({ s, d: cc - P, L: 1 });
+      }
+      gl.uniform1f(U.uFlat, flat);
+
+      const gap = gapOf();
+      const hf = hfOf();
+      let fading = false;
+      for (const it of lay) {
+        const i = mod(it.s, n);
+        const p = pics[i];
+        if (!p.tex) continue;
+        gl.uniform1f(U.uLen, it.L - gap);
+        gl.bindTexture(gl.TEXTURE_2D, p.tex);
+        const rd = reduce ? 1 : Math.min(1, (now - p.at) / 280);
+        if (rd < 1) fading = true;
+        gl.uniform1f(U.uReady, rd * rd * (3 - 2 * rd));
+        gl.uniform1f(U.uImg, p.asp);
+        gl.uniform1f(U.uD, it.d);
+        gl.uniform1f(U.uVel, uv);
+        gl.uniform1f(U.uHf, hf);
+        gl.uniform1f(U.uPa, (it.L - gap) / hf);
+        gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+      }
+      if (fading) dirty = true;
+    }
 
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible && !raf) raf = requestAnimationFrame(frame);
+      if (visible && !raf) {
+        last = performance.now();
+        dirty = true;
+        raf = requestAnimationFrame(frame);
+      }
     });
     io.observe(root);
   })();

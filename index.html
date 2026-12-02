@@ -144,22 +144,18 @@
         </div>
       </div>
 
-      <!-- Default: WebGL2 BendCarousel -->
-      <div class="bend-stage work-panel" id="bend-carousel" role="region" aria-label="Project screenshot carousel">
-        <canvas class="bend-canvas" id="bend-canvas"></canvas>
-        <canvas class="bend-canvas bend-canvas--top" id="bend-canvas-top"></canvas>
-
-        <div class="bend-pill" id="bend-pill" aria-hidden="true">
-          <span class="bend-pill__dot"></span>
-          <span>View case study</span>
-        </div>
-
-        <div class="bend-caption" id="bend-caption" aria-live="polite">
-          <span>
-            <span id="bend-title"></span>
-            <span class="bend-caption__tag" id="bend-tag"></span>
-          </span>
-          <span class="bend-caption__index" id="bend-index">01 / 06</span>
+      <!-- Default: WebGL Strip Lens Carousel -->
+      <div class="strip-stage work-panel" id="bend-carousel" role="region" aria-label="Project strip carousel">
+        <canvas class="strip-gl" id="strip-gl"></canvas>
+        <div class="strip-vg" aria-hidden="true"></div>
+        <div class="strip-bot">
+          <div class="strip-rail" id="strip-rail" role="group" aria-label="Projects"></div>
+          <div class="strip-name" id="strip-name" aria-live="polite"></div>
+          <div class="strip-side">
+            <span data-dim id="strip-meta">Industrial SaaS, 2025</span>
+            <span data-dim id="strip-count">01 / 06</span>
+            <a class="strip-view" id="strip-view" href="case-study.html?project=jzero">View project</a>
+          </div>
         </div>
       </div>
 
