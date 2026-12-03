@@ -515,9 +515,6 @@
         <marker id="proto-arrow" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="7" markerHeight="7" orient="0">
           <path d="M 1 2 L 5 9 L 9 2 Z" fill="#0a0a0a" />
         </marker>
-        <marker id="proto-arrow-active" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="7" markerHeight="7" orient="0">
-          <path d="M 1 2 L 5 9 L 9 2 Z" fill="#d6ff3f" stroke="#0a0a0a" stroke-width="0.9" />
-        </marker>
       </defs>
     `;
 
@@ -605,10 +602,8 @@
         if (p) {
           const len = Number(p.dataset.len || 0);
           p.style.strokeDashoffset = `${(len * (1 - progress)).toFixed(1)}`;
-          if (!wire.classList.contains('is-active')) {
-            if (progress > 0.92) p.setAttribute('marker-end', 'url(#proto-arrow)');
-            else p.removeAttribute('marker-end');
-          }
+          if (progress > 0.92) p.setAttribute('marker-end', 'url(#proto-arrow)');
+          else p.removeAttribute('marker-end');
         }
         const badgeOp = progress > 0.06 ? '1' : '0';
         if (c) c.setAttribute('opacity', badgeOp);
@@ -618,26 +613,6 @@
   }
 
   window.addEventListener('scroll', updateProcessScroll, { passive: true });
-
-  // Highlight connected SVG prototype wire on process card hover
-  document.querySelectorAll('.process-card[data-step]').forEach((card) => {
-    const step = Number(card.dataset.step);
-    card.addEventListener('mouseenter', () => {
-      document.querySelectorAll('.process-wire-group').forEach((g) => {
-        const ws = Number(g.dataset.wireStep);
-        const active = ws === step || ws === step - 1;
-        g.classList.toggle('is-active', active);
-        const path = g.querySelector('path');
-        if (path) path.setAttribute('marker-end', active ? 'url(#proto-arrow-active)' : 'url(#proto-arrow)');
-      });
-    });
-    card.addEventListener('mouseleave', () => {
-      document.querySelectorAll('.process-wire-group').forEach((g) => {
-        g.classList.remove('is-active');
-      });
-      updateProcessScroll();
-    });
-  });
 
   drawProcessWires();
   window.addEventListener('resize', drawProcessWires);
