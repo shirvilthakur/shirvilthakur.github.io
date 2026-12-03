@@ -547,15 +547,77 @@
 
       markup += `
         <g class="process-wire-group" data-wire-step="${i + 1}">
-          <path d="${d}" fill="none" stroke="#0a0a0a" stroke-width="1.25" marker-end="url(#proto-arrow)" />
-          <circle cx="${x1}" cy="${y1}" r="4.5" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.5" />
-          <text x="${labelX}" y="${labelY}" fill="#605f5f" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500">On click</text>
+          <path d="${d}" fill="none" stroke="#0a0a0a" stroke-width="1.25" />
+          <circle cx="${x1}" cy="${y1}" r="4.5" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.5" opacity="0" />
+          <text x="${labelX}" y="${labelY}" fill="#605f5f" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500" opacity="0">On click</text>
         </g>
       `;
     }
 
     svg.innerHTML = markup;
+
+    // Store total path length for progressive scroll drawing
+    svg.querySelectorAll('.process-wire-group path').forEach((path) => {
+      const len = path.getTotalLength();
+      path.dataset.len = String(len);
+      path.style.strokeDasharray = `${len}`;
+      path.style.strokeDashoffset = `${len}`;
+    });
+
+    updateProcessScroll();
   }
+
+  // Progressive scroll-driven reveal for Process cards + SVG prototype wires
+  function updateProcessScroll() {
+    const flow = document.getElementById('process-flow');
+    if (!flow) return;
+    const cards = [1, 2, 3, 4].map((n) => flow.querySelector(`.process-card[data-step="${n}"]`));
+    const wires = [1, 2, 3].map((n) => flow.querySelector(`.process-wire-group[data-wire-step="${n}"]`));
+    const vh = window.innerHeight || 800;
+
+    // Reveal each card smoothly as it enters the lower 80% of the viewport,
+    // and progressively draw the wire from card i -> card i+1 with scroll.
+    cards.forEach((card, idx) => {
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      const triggerY = vh * 0.82;
+      if (r.top <= triggerY) {
+        card.classList.add('is-revealed');
+      } else {
+        card.classList.remove('is-revealed');
+      }
+
+      if (idx < 3) {
+        const wire = wires[idx];
+        const nextCard = cards[idx + 1];
+        if (!wire || !nextCard) return;
+        const p = wire.querySelector('path');
+        const c = wire.querySelector('circle');
+        const t = wire.querySelector('text');
+        const nr = nextCard.getBoundingClientRect();
+
+        // Progress 0..1 from when source card reveals (r.top = vh*0.78) to when next card reaches trigger
+        const startY = vh * 0.78;
+        const endY = vh * 0.72;
+        const span = Math.max(120, (nr.top - r.top) + (startY - endY));
+        const progress = Math.max(0, Math.min(1, (startY - r.top) / span));
+
+        if (p) {
+          const len = Number(p.dataset.len || 0);
+          p.style.strokeDashoffset = `${(len * (1 - progress)).toFixed(1)}`;
+          if (!wire.classList.contains('is-active')) {
+            if (progress > 0.92) p.setAttribute('marker-end', 'url(#proto-arrow)');
+            else p.removeAttribute('marker-end');
+          }
+        }
+        const badgeOp = progress > 0.06 ? '1' : '0';
+        if (c) c.setAttribute('opacity', badgeOp);
+        if (t) t.setAttribute('opacity', badgeOp);
+      }
+    });
+  }
+
+  window.addEventListener('scroll', updateProcessScroll, { passive: true });
 
   // Highlight connected SVG prototype wire on process card hover
   document.querySelectorAll('.process-card[data-step]').forEach((card) => {
@@ -572,9 +634,8 @@
     card.addEventListener('mouseleave', () => {
       document.querySelectorAll('.process-wire-group').forEach((g) => {
         g.classList.remove('is-active');
-        const path = g.querySelector('path');
-        if (path) path.setAttribute('marker-end', 'url(#proto-arrow)');
       });
+      updateProcessScroll();
     });
   });
 

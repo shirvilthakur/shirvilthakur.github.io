@@ -1095,10 +1095,17 @@ img { max-width: 100%; display: block; }
   position: relative;
   overflow: hidden;
   z-index: 2;
-  transition: transform 0.45s var(--ease-expo), border-color 0.35s ease, box-shadow 0.45s var(--ease-expo);
+  opacity: 0;
+  transform: translateY(34px) scale(0.975);
+  transition: opacity 0.65s var(--ease-expo), transform 0.65s var(--ease-expo), border-color 0.35s ease, box-shadow 0.45s var(--ease-expo);
 }
 
-.process-card:hover {
+.process-card.is-revealed {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.process-card.is-revealed:hover {
   transform: translateY(-4px);
   border-color: var(--ink-primary);
   box-shadow: 0 20px 44px rgba(10, 10, 10, 0.08);
@@ -1183,17 +1190,21 @@ img { max-width: 100%; display: block; }
   transform: scale(1.06);
 }
 
-/* SVG Prototype Wire Hover Highlight */
-.process-wire-group path,
+/* SVG Prototype Wire Progressive Draw + Hover Highlight */
 .process-wire-group circle,
 .process-wire-group text {
-  transition: stroke 0.3s ease, fill 0.3s ease, stroke-width 0.3s ease;
+  transition: stroke 0.3s ease, fill 0.3s ease, opacity 0.35s ease;
+}
+
+.process-wire-group path {
+  transition: stroke 0.3s ease, stroke-width 0.3s ease;
 }
 
 .process-wire-group.is-active path {
   stroke: var(--acid-lime);
   stroke-width: 2.25;
-  stroke-dasharray: 7 4;
+  stroke-dasharray: 7 4 !important;
+  stroke-dashoffset: 0 !important;
   animation: wire-flow 0.9s linear infinite;
   filter: drop-shadow(0 1px 2px rgba(10, 10, 10, 0.28));
 }
