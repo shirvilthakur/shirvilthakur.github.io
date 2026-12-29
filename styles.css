@@ -893,6 +893,18 @@ img { max-width: 100%; display: block; }
   margin-bottom: 14px;
 }
 
+.polaroid-card__visual--photo {
+  padding: 0;
+  background: var(--bg-surface);
+}
+
+.polaroid-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .polaroid-card__monogram {
   font-family: var(--font-display);
   font-size: 5rem;
